@@ -207,3 +207,15 @@ $('status').textContent='Ready for the next speaker.';
 }
 </script>
 </html>
+
+<script>
+document.querySelectorAll('button').forEach(function(b) {
+  const action = b.getAttribute('onclick') || '';
+  if (action === 'translate()' || action === 'translate(true)') {
+    b.removeAttribute('onclick');
+    b.addEventListener('click', function() {
+      window.translate(action.includes('true'));
+    });
+  }
+});
+</script>
