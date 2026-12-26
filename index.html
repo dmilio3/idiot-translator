@@ -1,0 +1,209 @@
+
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Idiot Translator</title>
+<style>
+*{box-sizing:border-box}
+body{background:#17152e;color:white;font:17px system-ui;margin:0}
+main{max-width:540px;margin:auto;padding:24px}
+h1{font-size:38px;line-height:1;margin-bottom:8px}
+button,select,textarea{font:inherit;border:0;border-radius:16px;padding:16px;width:100%;margin:6px 0}
+button{cursor:pointer;font-weight:800;background:#baa0ff;color:#17152e}
+button:nth-of-type(2){background:#65dfcc}
+button:nth-of-type(3){background:#ffd74b}
+textarea{min-height:110px}
+section{background:#302b49;padding:18px;border-radius:20px;margin-top:15px}
+small{color:#d1c9ec}
+#mascot{font-size:48px}
+.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.2)}}
+label{display:block;margin-top:12px}
+button:focus-visible{outline:3px solid white}
+</style>
+<main>
+<div id="mascot">🤯 ↔ 🙄</div>
+<h1>THE IDIOT<br>TRANSLATOR</h1>
+<p>Same language. Different planets.</p>
+<div id="home">
+<h2>Who's the idiot today?</h2>
+<small>VERSION 0.2 · FREE DEMO</small>
+<button onclick="choose('They’re the idiot')">🙄 THEY’RE THE IDIOT</button>
+<button onclick="choose('I’m the idiot')">🤯 I’M THE IDIOT</button>
+<button onclick="choose('We’re both idiots')">🤝 WE’RE BOTH IDIOTS</button>
+</div>
+<div id="chat" hidden>
+<button onclick="$('home').hidden=false;$('chat').hidden=true">← Change mode</button>
+<h2 id="mode"></h2>
+<label id="speaker">Speaker 1</label>
+<button onclick="listen()">🎙 Tap to talk</button>
+<small id="status" role="status">Type instead if speech recognition is unavailable.</small>
+<textarea id="words" placeholder="What was said?"></textarea>
+<label><input type="checkbox" id="sound" checked> Sound effects</label>
+<label for="humor">Humor level</label>
+<select id="humor">
+<option>Polite</option>
+<option selected>Playful</option>
+<option>Savage</option>
+</select>
+<button onclick="translate()">✨ Clarify</button>
+<section aria-live="polite">
+<small>PLAIN LANGUAGE · LOCAL DEMO</small>
+<p id="result">Your translation goes here.</p>
+<small>POSSIBLE MEANING — NOT A FACT</small>
+<p id="meaning"></p>
+<small>SUGGESTED REPLY</small>
+<p id="reply"></p>
+<button onclick="speak()">🔊 Read aloud</button>
+<button onclick="translate(true)">WHAT?! Explain again</button>
+<button onclick="correct()">That’s not what I meant!</button>
+</section>
+<button onclick="swap()">🔄 Switch speakers</button>
+</div>
+<p><small>Prototype: browser-dependent speech recognition and playback. Local phrase rules and sample scenarios, not AI. Speech recognition may use your browser provider’s online service; use only with everyone's permission.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let person=1;
+
+function choose(m){
+$('mode').textContent=m;
+$('home').hidden=true;
+$('chat').hidden=false;
+}
+
+function listen(){
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R){
+$('status').textContent='Speech recognition unavailable here. Please type.';
+return;
+}
+try{
+const r=new R();
+r.lang='en-US';
+r.onstart=()=>$('status').textContent='Listening…';
+r.onresult=e=>{
+$('words').value=e.results[0][0].transcript;
+$('status').textContent='Speech captured. Tap Clarify.';
+};
+r.onerror=e=>$('status').textContent='Microphone unavailable: '+e.error;
+r.onend=()=>{
+if($('status').textContent==='Listening…')
+$('status').textContent='Listening ended.';
+};
+r.start();
+}catch(e){
+$('status').textContent='Could not start microphone.';
+}
+}
+
+const rules=[
+[/\butilize\b/gi,'use'],
+[/\bfacilitate\b/gi,'help'],
+[/\bprior to\b/gi,'before'],
+[/\bsubsequent to\b/gi,'after'],
+[/\bin order to\b/gi,'to'],
+[/\bat this point in time\b/gi,'now'],
+[/\bnotwithstanding\b/gi,'despite'],
+[/\bapproximately\b/gi,'about'],
+[/\bcommence\b/gi,'start'],
+[/\bterminate\b/gi,'end'],
+[/\bclarification\b/gi,'explanation'],
+[/\bascertain\b/gi,'find out'],
+[/\bI require additional time to process this\b/gi,'I need more time to think about this']
+];
+
+function chime(){
+if(!$('sound').checked)return;
+try{
+const c=new (window.AudioContext||window.webkitAudioContext)();
+[440,660,880].forEach((f,i)=>{
+const o=c.createOscillator(),g=c.createGain();
+o.frequency.value=f;
+o.connect(g);
+g.connect(c.destination);
+const t=c.currentTime+i*.11;
+g.gain.setValueAtTime(.07,t);
+g.gain.exponentialRampToValueAtTime(.001,t+.15);
+o.start(t);
+o.stop(t+.16);
+});
+setTimeout(()=>c.close(),600);
+}catch(e){}
+}
+
+function translate(again=false){
+let t=$('words').value.trim();
+if(!t){
+$('status').textContent='Say or type something first.';
+return;
+}
+let v=t;
+for(const [a,b] of rules)v=v.replace(a,b);
+$('result').textContent=v===t?'No reliable simplification found in this demo. Original: '+t:v;
+$('reply').textContent=again?'Could you explain that with an example?':$('humor').value==='Savage'?'My brain has left the chat. Can you say that another way?':$('humor').value==='Playful'?'My brain is buffering. Can you explain that a little more?':'Could you clarify what you mean?';
+
+const space=/get away from me|leave me alone|need (some )?space/i.test(t);
+const legal=/stalker|call lawyers/i.test(t);
+
+$('meaning').textContent='The speaker’s feelings cannot be determined from these words alone.';
+
+if(space){
+$('result').textContent='Please give me physical space right now.';
+$('meaning').textContent='They may be upset or overwhelmed.';
+$('reply').textContent='Okay. I’ll step back.';
+}else if(legal){
+$('result').textContent='We take this issue seriously and may seek legal advice.';
+$('meaning').textContent='They may be expressing a warning or concern.';
+$('reply').textContent='What specific behavior are you concerned about?';
+}else if(/bit my head off/i.test(t)){
+$('result').textContent='They spoke to me sharply, and I don’t understand why.';
+$('meaning').textContent='You may have felt blindsided or unfairly judged.';
+$('reply').textContent='That landed rough. Can we talk about what happened?';
+v=$('result').textContent;
+chime();
+}else if(/want to be seen/i.test(t)&&/communication/i.test(t)){
+$('result').textContent='I want us to understand each other and focus on how we communicate.';
+$('meaning').textContent='The speaker is expressing a desire for mutual understanding.';
+$('reply').textContent='Can we each explain our perspective and listen to one another?';
+v=$('result').textContent;
+chime();
+}else if(v!==t){
+chime();
+}
+
+$('mascot').textContent=space||legal?'✋ ↔ 😐':v!==t?'🎉 ↔ 💡':'🤔 ↔ 🤯';
+$('mascot').classList.remove('pop');
+void $('mascot').offsetWidth;
+$('mascot').classList.add('pop');
+}
+
+function speak(){
+if(!window.speechSynthesis){
+$('status').textContent='Spoken playback unavailable.';
+return;
+}
+speechSynthesis.cancel();
+speechSynthesis.speak(new SpeechSynthesisUtterance(
+$('result').textContent+' '+$('meaning').textContent+' '+$('reply').textContent
+));
+}
+
+function correct(){
+$('meaning').textContent='Interpretation withdrawn. Please clarify what you meant.';
+$('words').focus();
+$('status').textContent='Edit your words, then tap Clarify again.';
+}
+
+function swap(){
+person=3-person;
+$('speaker').textContent='Speaker '+person;
+$('words').value='';
+$('result').textContent='Your translation goes here.';
+$('reply').textContent='';
+$('meaning').textContent='';
+$('status').textContent='Ready for the next speaker.';
+}
+</script>
+</html>
